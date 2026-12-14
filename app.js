@@ -1,7 +1,7 @@
 import { Client } from "https://esm.sh/@gradio/client@1.15.0";
 
 const promptEl = document.querySelector("#prompt");
-const ratioEl = document.querySelector("#ratio");
+const ratioEl = document.querySelector("#ratio");\nconst tokenEl = document.querySelector("#hf-token");
 const generateBtn = document.querySelector("#generate");
 const buttonLabel = document.querySelector("#button-label");
 const countEl = document.querySelector("#char-count");
@@ -45,10 +45,10 @@ generateBtn.addEventListener("click", async () => {
   generateBtn.disabled = true;
   buttonLabel.textContent = "Video hazırlanıyor…";
   resetResult();
-  showStatus("Video motoruna bağlanılıyor", "Ücretsiz ortak GPU kuyruğuna istek gönderiliyor. Bu işlem birkaç dakika sürebilir.");
+  showStatus("Video motoruna bağlanılıyor", "15 saniyelik üretim isteği ücretsiz ortak GPU kuyruğuna gönderiliyor. Token olmadan günlük anonim kota yetersiz kalabilir. Bu işlem birkaç dakika sürebilir.");
 
   try {
-    const client = await Client.connect("Lightricks/LTX-2.5");
+    const token = tokenEl.value.trim();\n    const client = await Client.connect("Lightricks/LTX-2.5", token ? { token } : {});
     showStatus("Üretim kuyruğunda", "İsteğin video motoruna iletildi. Kuyruk yoğunluğuna göre bekleme süresi değişebilir.");
     const portrait = ratioEl.value === "portrait";
     const height = portrait ? 896 : 512;
