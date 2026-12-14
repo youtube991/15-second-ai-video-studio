@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10111a">
+  <meta name="description" content="Metinle 15 saniyelik yapay zekâ videoları oluştur.">
+  <title>15 Saniye AI Video Stüdyosu</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Ana sayfa">
+        <span class="brand-mark">▶</span>
+        <span>15 SANİYE <b>AI STÜDYO</b></span>
+      </a>
+      <span class="free-tag">ÜCRETSİZ MOTOR</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">FİKRİNİ VİDEOYA DÖNÜŞTÜR</p>
+      <h1>Hayal et.<br><span>Videonu oluştur.</span></h1>
+      <p class="intro">Türkçe açıklamanı yaz. Yapay zekâ ile 15 saniyelik video üretmeyi dene.</p>
+    </section>
+
+    <section class="studio-card" aria-labelledby="prompt-title">
+      <label id="prompt-title" class="field-label" for="prompt">Videonu anlat</label>
+      <textarea id="prompt" maxlength="1800" placeholder="Örnek: Yağmurlu İstanbul sokaklarında yürüyen sevimli turuncu bir kedi, sinematik kamera hareketi, gerçekçi görüntü..." rows="5"></textarea>
+      <div class="field-meta"><span>Türkçe yazabilirsin</span><span id="char-count">0 / 1800</span></div>
+
+      <div class="settings">
+        <div class="setting">
+          <label class="field-label" for="ratio">Video formatı</label>
+          <select id="ratio">
+            <option value="portrait">Dikey · 9:16 (Shorts / Reels)</option>
+            <option value="landscape">Yatay · 16:9 (YouTube)</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label class="field-label">Süre</label>
+          <div class="duration-pill">15 saniye</div>
+        </div>
+      </div>
+
+      <button id="generate" class="generate-btn" type="button">
+        <span class="button-icon">✦</span><span id="button-label">Videomu oluştur</span>
+      </button>
+      <p class="notice">Üretim, ücretsiz ve ortak kullanılan bir GPU kuyruğuna bağlıdır. Bekleme, kota veya geçici hata yaşanabilir.</p>
+    </section>
+
+    <section id="status-panel" class="status-panel" aria-live="polite" hidden>
+      <div class="spinner" id="spinner"></div>
+      <div><strong id="status-title">Bağlantı kuruluyor</strong><p id="status-text">Ücretsiz video motoruna bağlanılıyor.</p></div>
+    </section>
+
+    <section id="result-panel" class="result-panel" hidden>
+      <div class="result-heading"><div><p class="eyebrow">TAMAMLANDI</p><h2>Videon hazır</h2></div><span class="result-check">✓</span></div>
+      <video id="result-video" controls playsinline></video>
+      <a id="download-link" class="download-btn" href="#" download="ai-video-15-saniye.mp4">MP4 videoyu indir</a>
+    </section>
+
+    <footer>
+      <p>Bu uygulama ücretsiz, herkese açık bir video üretim kuyruğunu kullanır. Hizmetin kullanılabilirliği üçüncü taraf sağlayıcıya bağlıdır.</p>
+      <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener">Video motoru hakkında bilgi ↗</a>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
