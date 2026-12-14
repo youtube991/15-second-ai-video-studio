@@ -40,7 +40,7 @@ async function runJob(job, prompt, ratio, token) {
     const submit = await fetch(HF_SPACE + "/gradio_api/call/run", {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [prompt, null, height, width, 5, Math.floor(Math.random()*2147483647), "conv", true, true, true] }),
+      body: JSON.stringify({ data: [prompt, null, height, width, 5, Math.floor(Math.random()*2147483647), "conv", true, true, false] }),
       signal: AbortSignal.timeout(90000)
     });
     if (!submit.ok) throw new Error("Hugging Face isteği kabul etmedi (HTTP " + submit.status + "): " + (await submit.text()).slice(0, 900));
@@ -78,7 +78,7 @@ async function runJob(job, prompt, ratio, token) {
             job.message = "GPU videonu oluşturuyor…";
           }
         } catch {}
-      } else if (eventName === "complete") {
+      } else if (eventName === "estimation") {\n        try { const estimate = JSON.parse(raw); job.stage = "queued"; job.message = "Ücretsiz GPU kuyruğunda bekliyor." + (Number.isInteger(estimate.rank) ? " Sıra: " + (estimate.rank + 1) : ""); } catch {}\n      } else if (eventName === "process_starts" || eventName === "progress") {\n        job.stage = "generating";\n        job.message = "GPU videonu oluşturuyor…";\n      } else if (eventName === "complete") {
         completed = raw;
       } else if (eventName === "error") {
         throw new Error(raw || "Hugging Face video üretim hatası.");
