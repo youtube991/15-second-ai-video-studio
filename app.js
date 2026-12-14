@@ -1,4 +1,4 @@
-import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@1.15.0/dist/index.min.js";
+const API_BASE = "https://one5-second-ai-video-proxy.onrender.com";
 
 const promptEl = document.querySelector("#prompt");
 const ratioEl = document.querySelector("#ratio");
@@ -56,49 +56,39 @@ generateBtn.addEventListener("click", async () => {
   generateBtn.disabled = true;
   buttonLabel.textContent = "Video hazırlanıyor…";
   resetResult();
-  showStatus("Video motoruna bağlanılıyor", "İstek LTX-2.5 ücretsiz ortak GPU kuyruğuna gönderiliyor. Model 15 saniyeye kadar bir süre seçecek; üretim süresi ve kota tüketimi değişebilir.");
+  showStatus("Güvenli bağlantı kuruluyor", "İstek video sunucusuna iletiliyor. Sunucu ilk açılışta ücretsiz planda kısa süre uyanma bekleyebilir.");
 
   try {
-    const client = await Client.connect("Lightricks/LTX-2.5", { token });
-    showStatus("Üretim kuyruğunda", "İstek kabul edildi. Ücretsiz GPU sırasına göre bekleme olabilir.");
+    const response = await fetch(`${API_BASE}/api/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ prompt, ratio: ratioEl.value })
+    });
 
-    const portrait = ratioEl.value === "portrait";
-    const height = portrait ? 896 : 512;
-    const width = portrait ? 512 : 896;
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) {
+      throw new Error(payload.error || `Video sunucusu hata verdi (HTTP ${response.status}).`);
+    }
 
-    // Space API order: prompt, image, height, width, duration_s, seed,
-    // decoder, auto_len, randomize_seed, do_enhance.
-    // auto_len is required for the Space's up-to-15-second mode.
-    const result = await client.predict("/run", [
-      prompt,
-      null,
-      height,
-      width,
-      5,
-      42,
-      "conv",
-      true,
-      true,
-      true
-    ]);
-
-    const videoUrl = getVideoUrl(result?.data?.[0]);
+    showStatus("Video hazırlandı", "MP4 bağlantısı kontrol ediliyor…", false);
+    const videoUrl = getVideoUrl(payload.data?.[0]);
     if (!videoUrl) {
       throw new Error("Video motoru yanıt verdi ancak MP4 bağlantısı alınamadı.");
     }
 
     resultVideo.src = videoUrl;
     downloadLink.href = videoUrl;
-    if (actualLength) {
-      actualLength.textContent = result?.data?.[3] || "Süre bilgisi alınamadı.";
-    }
+    if (actualLength) actualLength.textContent = payload.data?.[3] || "Süre bilgisi alınamadı.";
     resultPanel.hidden = false;
     statusPanel.hidden = true;
     resultVideo.load();
   } catch (error) {
-    console.error(error);
+    console.error("Video generation failed:", error);
     const message = error?.message || "Bilinmeyen bağlantı hatası.";
-    showStatus("Video üretilemedi", message + " Ücretsiz GPU kuyruğu dolu, kota bitmiş veya Space geçici olarak erişilemiyor olabilir. Bu durumda tekrar denemeden önce hata mesajını kontrol et.", false);
+    showStatus("Video üretilemedi", message, false);
   } finally {
     generateBtn.disabled = false;
     buttonLabel.textContent = "Videomu oluştur";
