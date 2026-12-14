@@ -1,5 +1,6 @@
-const API_BASE = "https://one5-second-ai-video-proxy.onrender.com";
+import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@2.8.0/dist/index.min.js";
 
+const SPACE = "Lightricks/LTX-2.5";
 const promptEl = document.querySelector("#prompt");
 const ratioEl = document.querySelector("#ratio");
 const tokenEl = document.querySelector("#hf-token");
@@ -35,13 +36,33 @@ function resetResult() {
 }
 
 function getVideoUrl(item) {
-  if (typeof item === "string") return item;
+  if (typeof item === "string") {
+    if (/^https?:\/\//i.test(item)) return item;
+    if (item.startsWith("/")) return `https://lightricks-ltx-2-5.hf.space${item}`;
+    return `https://lightricks-ltx-2-5.hf.space/gradio_api/file=${encodeURIComponent(item)}`;
+  }
   if (!item || typeof item !== "object") return "";
-  const value = item.url || item.video?.url || item.path || item.video || "";
-  if (typeof value !== "string") return "";
-  if (/^https?:\\/\\//i.test(value)) return value;
-  if (value.startsWith("/")) return `https://lightricks-ltx-2-5.hf.space${value}`;
-  return `https://lightricks-ltx-2-5.hf.space/gradio_api/file=${encodeURIComponent(value)}`;
+  if (item.url) return item.url;
+  const path = item.path || item.video?.path || "";
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("/")) return `https://lightricks-ltx-2-5.hf.space${path}`;
+  return `https://lightricks-ltx-2-5.hf.space/gradio_api/file=${encodeURIComponent(path)}`;
+}
+
+function describeStatus(status) {
+  if (!status) return;
+  if (status.stage === "pending") {
+    const position = Number.isInteger(status.position) ? ` Sıradaki konumun: ${status.position + 1}.` : "";
+    const eta = Number.isFinite(status.eta) ? ` Tahmini bekleme: yaklaşık ${Math.max(1, Math.ceil(status.eta / 60))} dk.` : "";
+    showStatus("Ücretsiz GPU kuyruğunda", `İsteğin kabul edildi, üretim sırası bekleniyor.${position}${eta}`);
+  } else if (status.stage === "generating") {
+    showStatus("Video oluşturuluyor", "GPU isteğini işliyor. Bu aşamada sayfayı kapatma.");
+  } else if (status.stage === "complete") {
+    showStatus("Üretim tamamlandı", "Video dosyası hazırlanıyor…", false);
+  } else if (status.stage === "error") {
+    throw new Error(status.message || "Ücretsiz video motoru isteği tamamlayamadı.");
+  }
 }
 
 generateBtn.addEventListener("click", async () => {
@@ -53,46 +74,76 @@ generateBtn.addEventListener("click", async () => {
 
   const token = tokenEl.value.trim();
   if (!token.startsWith("hf_")) {
-    showStatus("Ücretsiz erişim anahtarı gerekli", "Hugging Face hesabından ücretsiz Read token oluşturup buraya gir. Anahtarı bu sohbetle paylaşma; yalnızca uygulamadaki kutuya yaz.", false);
+    showStatus("Ücretsiz erişim anahtarı gerekli", "Hugging Face Read anahtarını buraya gir. Anahtarı bu sohbetle paylaşma.", false);
     return;
   }
 
   generateBtn.disabled = true;
   buttonLabel.textContent = "Video hazırlanıyor…";
   resetResult();
-  showStatus("Güvenli bağlantı kuruluyor", "İstek video sunucusuna iletiliyor. Sunucu ilk açılışta ücretsiz planda kısa süre uyanma bekleyebilir.");
+  showStatus("Hugging Face'e bağlanılıyor", "Ücretsiz GPU hizmetiyle doğrudan güvenli bağlantı kuruluyor…");
 
   try {
-    const response = await fetch(`${API_BASE}/api/generate`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-      body: JSON.stringify({ prompt, ratio: ratioEl.value })
+    const client = await Client.connect(SPACE, {
+      token,
+      events: ["data", "status"],
+      space_status: (spaceStatus) => {
+        if (spaceStatus?.status === "sleeping") {
+          showStatus("Video motoru uyandırılıyor", "Hugging Face ücretsiz sunucusu açılıyor. Biraz sürebilir.");
+        } else if (spaceStatus?.status === "building") {
+          showStatus("Video motoru hazırlanıyor", "Hugging Face hizmeti başlatılıyor.");
+        } else if (spaceStatus?.status === "error" || spaceStatus?.status === "space_error") {
+          showStatus("Video motoru şu anda erişilemiyor", spaceStatus.message || "Hugging Face hizmeti hata verdi.", false);
+        } else if (spaceStatus?.status === "running") {
+          showStatus("Bağlantı kuruldu", "İsteğin ücretsiz GPU kuyruğuna gönderiliyor…");
+        }
+      }
     });
 
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.ok) {
-      throw new Error(payload.error || `Video sunucusu hata verdi (HTTP ${response.status}).`);
+    showStatus("Bağlantı kuruldu", "Video isteği ücretsiz GPU kuyruğuna gönderiliyor…");
+    const isPortrait = ratioEl.value !== "landscape";
+    const height = isPortrait ? 1472 : 832;
+    const width = isPortrait ? 832 : 1472;
+    const submission = client.submit("/run", [
+      prompt,
+      null,
+      height,
+      width,
+      5,
+      Math.floor(Math.random() * 2147483647),
+      "conv",
+      true,
+      true,
+      false
+    ]);
+
+    let finalData = null;
+    for await (const message of submission) {
+      if (message.type === "status") {
+        describeStatus(message);
+      } else if (message.type === "data") {
+        finalData = message.data;
+      }
     }
 
-    showStatus("Video hazırlandı", "MP4 bağlantısı kontrol ediliyor…", false);
-    const videoUrl = getVideoUrl(payload.data?.[0]);
+    if (!finalData || !Array.isArray(finalData) || !finalData[0]) {
+      throw new Error("GPU isteği sona erdi ancak video dosyası dönmedi. Ücretsiz kuyruk hatası olabilir.");
+    }
+
+    const videoUrl = getVideoUrl(finalData[0]);
     if (!videoUrl) {
-      throw new Error("Video motoru yanıt verdi ancak MP4 bağlantısı alınamadı.");
+      throw new Error("Video üretildi ancak MP4 dosya bağlantısı alınamadı.");
     }
 
     resultVideo.src = videoUrl;
     downloadLink.href = videoUrl;
-    if (actualLength) actualLength.textContent = payload.data?.[3] || "Süre bilgisi alınamadı.";
+    if (actualLength) actualLength.textContent = finalData[3] || "Süre bilgisi alınamadı.";
     resultPanel.hidden = false;
     statusPanel.hidden = true;
     resultVideo.load();
   } catch (error) {
     console.error("Video generation failed:", error);
-    const message = error?.message || "Bilinmeyen bağlantı hatası.";
-    showStatus("Video üretilemedi", message, false);
+    showStatus("Video üretilemedi", error?.message || "Bilinmeyen bağlantı hatası.", false);
   } finally {
     generateBtn.disabled = false;
     buttonLabel.textContent = "Videomu oluştur";
