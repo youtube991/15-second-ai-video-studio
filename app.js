@@ -48,7 +48,7 @@ generateBtn.addEventListener("click", async () => {
   showStatus("Video motoruna bağlanılıyor", "15 saniyelik üretim isteği ücretsiz ortak GPU kuyruğuna gönderiliyor. Token olmadan günlük anonim kota yetersiz kalabilir. Bu işlem birkaç dakika sürebilir.");
 
   try {
-    const token = tokenEl.value.trim();\n    const client = await Client.connect("Lightricks/LTX-2.5", token ? { token } : {});
+    const token = tokenEl.value.trim();\n    if (!token.startsWith("hf_")) {\n      showStatus("Ücretsiz erişim anahtarı gerekli", "15 saniyelik üretim için Hugging Face hesabından ücretsiz Read token oluşturup buraya gir. Anahtar yalnızca doğrudan Hugging Face’e gönderilir.", false);\n      generateBtn.disabled = false;\n      buttonLabel.textContent = "Videomu oluştur";\n      return;\n    }\n    const client = await Client.connect("Lightricks/LTX-2.5", { token });
     showStatus("Üretim kuyruğunda", "İsteğin video motoruna iletildi. Kuyruk yoğunluğuna göre bekleme süresi değişebilir.");
     const portrait = ratioEl.value === "portrait";
     const height = portrait ? 896 : 512;
