@@ -1,4 +1,4 @@
-import { Client } from "https://esm.sh/@gradio/client@1.15.0";
+import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@1.15.0/dist/index.min.js";
 
 const promptEl = document.querySelector("#prompt");
 const ratioEl = document.querySelector("#ratio");
