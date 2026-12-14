@@ -37,7 +37,11 @@ function resetResult() {
 function getVideoUrl(item) {
   if (typeof item === "string") return item;
   if (!item || typeof item !== "object") return "";
-  return item.url || item.video?.url || item.path || item.video || "";
+  const value = item.url || item.video?.url || item.path || item.video || "";
+  if (typeof value !== "string") return "";
+  if (/^https?:\\/\\//i.test(value)) return value;
+  if (value.startsWith("/")) return `https://lightricks-ltx-2-5.hf.space${value}`;
+  return `https://lightricks-ltx-2-5.hf.space/gradio_api/file=${encodeURIComponent(value)}`;
 }
 
 generateBtn.addEventListener("click", async () => {
